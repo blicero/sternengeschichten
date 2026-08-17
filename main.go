@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 14:45:13 krylon>
+// Time-stamp: <2026-08-17 15:08:47 krylon>
 
 package main
 
@@ -47,5 +47,8 @@ func main() {
 			err.Error())
 		os.Exit(3)
 	}
+
+	fmt.Printf("I got %d episodes to deal with\n",
+		len(episodes))
 
 } // func main()
