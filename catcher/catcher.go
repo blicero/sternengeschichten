@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 13:41:00 krylon>
+// Time-stamp: <2026-08-17 14:36:35 krylon>
 
 // Package catcher handles fetching the Podcast RSS feed as well as
 // the episodes.
@@ -13,10 +13,13 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"time"
 
+	"github.com/blicero/krylib"
 	"github.com/blicero/sternengeschichten/common"
 	"github.com/blicero/sternengeschichten/logdomain"
 	"github.com/blicero/sternengeschichten/model"
@@ -148,3 +151,49 @@ func (c *Catcher) ParseFeed(content string) ([]model.Episode, error) {
 
 	return episodes, nil
 } // func (c *Catcher) ParseFeed(content string) ([]model.Episode, error)
+
+// FetchEpisode attempts to download a single Episode.
+func (c *Catcher) FetchEpisode(ep *model.Episode) error {
+	var (
+		err            error
+		res            *http.Response
+		filename, path string
+		fh             *os.File
+		byteCnt        int64
+	)
+
+	filename = ep.Title + ".mp3"
+	path = filepath.Join(common.FeedDir, filename)
+
+	if fh, err = os.Create(path); err != nil {
+		c.log.Printf("[ERROR] Cannot create file %q: %s\n",
+			path,
+			err.Error())
+		return err
+	}
+
+	defer fh.Close() // nolint: errcheck
+
+	if res, err = http.Get(ep.URL); err != nil {
+		c.log.Printf("[ERROR] Failed to request episode %q: %s\n",
+			ep.Title,
+			err.Error())
+		return err
+	}
+
+	defer res.Body.Close() // nolint: errcheck
+
+	if byteCnt, err = io.Copy(fh, res.Body); err != nil {
+		c.log.Printf("[ERROR] Failed to download episode %q: %s\n",
+			ep.Title,
+			err.Error())
+		defer os.Remove(path) // nolint: errcheck
+		return err
+	}
+
+	ep.LocalPath = path
+	c.log.Printf("[TRACE] Successfully downloaded episode %q, %s transferred.\n",
+		ep.Title,
+		krylib.FmtBytes(byteCnt))
+	return nil
+} // func (c *Catcher) FetchEpisode(ep *model.Episode) error
