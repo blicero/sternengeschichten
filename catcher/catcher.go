@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 12:48:49 krylon>
+// Time-stamp: <2026-08-17 13:41:00 krylon>
 
 // Package catcher handles fetching the Podcast RSS feed as well as
 // the episodes.
@@ -23,7 +23,8 @@ import (
 	"github.com/mmcdole/gofeed"
 )
 
-var titlePat = regexp.MustCompile(`(?:i)^Sternengeschichten Folge (\d+)(?: -|:) (.*)$`)
+// Sternengeschichten Folge 716: Kallisto - Sprungbrett ins äußere Sonnensystem
+var titlePat = regexp.MustCompile(`^Sternengeschichten Folge (\d+)(?: -|:) (.*)`)
 
 // Catcher handles fetching the Podcast feed and the invididual episodes.
 type Catcher struct {
@@ -116,26 +117,25 @@ func (c *Catcher) ParseFeed(content string) ([]model.Episode, error) {
 	episodes = make([]model.Episode, 0, len(feed.Items))
 
 	for _, item := range feed.Items {
-		var match = titlePat.FindStringSubmatch(item.Title)
+		var (
+			ep = model.Episode{
+				URL:         item.Link,
+				Title:       item.Title,
+				Description: item.Description,
+			}
+			match = titlePat.FindStringSubmatch(item.Title)
+		)
 
 		if len(match) == 0 {
 			c.log.Printf("[ERROR] Cannot parse episode title: %s\n",
 				item.Title)
-			continue
-		}
-
-		var ep = model.Episode{
-			URL:         item.Link,
-			Title:       item.Title,
-			Description: item.Description,
-		}
-
-		if ep.EpisodeNo, err = strconv.ParseInt(match[1], 10, 64); err != nil {
+		} else if ep.EpisodeNo, err = strconv.ParseInt(match[1], 10, 64); err != nil {
 			c.log.Printf("[ERROR] Cannot parse episode number %q: %s\n",
 				match[1],
 				err.Error())
-			continue
-		} else if item.UpdatedParsed != nil {
+		}
+
+		if item.UpdatedParsed != nil {
 			ep.Date = *item.UpdatedParsed
 		} else if item.PublishedParsed != nil {
 			ep.Date = *item.PublishedParsed
