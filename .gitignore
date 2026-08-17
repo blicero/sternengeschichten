@@ -1,5 +1,5 @@
 # Binaries for programs and plugins
-# Time-stamp: <2026-01-07 15:47:56 krylon>
+# Time-stamp: <2026-08-17 15:10:05 krylon>
 *.exe
 *.dll
 *.so
@@ -36,4 +36,5 @@ __pycache__
 
 monkeytype.sqlite3
 
-chili
+sternengeschichten
+
