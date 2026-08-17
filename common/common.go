@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 11:41:33 krylon>
+// Time-stamp: <2026-08-17 12:43:02 krylon>
 
 // Package common contains definitions used throughout the application
 package common
@@ -21,7 +21,6 @@ import (
 
 	"github.com/blicero/krylib"
 	"github.com/blicero/sternengeschichten/logdomain"
-	"github.com/google/uuid"
 	"github.com/hashicorp/logutils"
 )
 
@@ -43,6 +42,7 @@ const (
 	TimestampFormatSubSecond = "2006-01-02 15:04:05.0000 MST"
 	TimestampFormatDate      = "2006-01-02"
 	TimestampFormatTime      = "15:04:05"
+	HTTPTimeout              = time.Second * 10
 )
 
 // LogLevels are the names of the log levels supported by the logger.
@@ -95,6 +95,8 @@ var DbPath = filepath.Join(BaseDir, fmt.Sprintf("%s.db", strings.ToLower(AppName
 
 var CfgPath = filepath.Join(BaseDir, fmt.Sprintf("%s.toml", strings.ToLower(AppName)))
 
+var FeedDir = filepath.Join(BaseDir, "feed")
+
 // InitApp performs some basic preparations for the application to run.
 // Currently, this means creating the BaseDir folder.
 func InitApp() error {
@@ -102,6 +104,8 @@ func InitApp() error {
 
 	if err = os.Mkdir(BaseDir, 0700); err != nil && !os.IsExist(err) {
 		return fmt.Errorf("error creating BaseDir %s: %s", BaseDir, err.Error())
+	} else if err = os.Mkdir(FeedDir, 0700); err != nil && !os.IsExist(err) {
+		return fmt.Errorf("cannot create FeedDir %s: %s", FeedDir, err.Error())
 	}
 
 	LogPath = filepath.Join(BaseDir, fmt.Sprintf("%s.log", strings.ToLower(AppName)))
@@ -127,6 +131,7 @@ func SetBaseDir(path string) error {
 	LogPath = filepath.Join(BaseDir, fmt.Sprintf("%s.log", strings.ToLower(AppName)))
 	DbPath = filepath.Join(BaseDir, fmt.Sprintf("%s.db", strings.ToLower(AppName)))
 	CfgPath = filepath.Join(BaseDir, fmt.Sprintf("%s.toml", strings.ToLower(AppName)))
+	FeedDir = filepath.Join(BaseDir, "feed")
 
 	var (
 		err error
@@ -220,11 +225,6 @@ func GetLoggerStdout(domain logdomain.ID) (*log.Logger, error) { // nolint: inte
 	logger := log.New(filter, logName, log.Ldate|log.Ltime|log.Lshortfile|log.Lmsgprefix)
 	return logger, nil
 } // func GetLoggerStdout(name string) (*log.Logger, error)
-
-// GetUUID returns a randomized UUID
-func GetUUID() string {
-	return uuid.NewRandom().String()
-} // func GetUUID() string
 
 // TimeEqual returns true if the two timestamps are less than one second apart.
 //
