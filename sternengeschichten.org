@@ -1,5 +1,5 @@
 # -*- mode: org; fill-column: 78; -*-
-# Time-stamp: <2026-08-17 11:50:51 krylon>
+# Time-stamp: <2026-08-17 13:42:44 krylon>
 #
 #+TAGS: internals(i) ui(u) bug(b) feature(f)
 #+TAGS: database(d) design(e), meditation(m)
@@ -15,10 +15,15 @@
   :END:
 ** Clocktable
    #+BEGIN: clocktable :scope file :maxlevel 255 :emphasize t
-   #+CAPTION: Clock summary at [2026-08-17 Mo 11:44]
-   | Headline     | Time   |
-   |--------------+--------|
-   | *Total time* | *0:00* |
+   #+CAPTION: Clock summary at [2026-08-17 Mo 13:42]
+   | Headline                   | Time   |        |      |
+   |----------------------------+--------+--------+------|
+   | *Total time*               | *1:47* |        |      |
+   |----------------------------+--------+--------+------|
+   | *Sternengeschichten [0/0]* | *1:47* |        |      |
+   | \_  /Components [0/0]/     |        | /1:47/ |      |
+   | \_    Data Model [0/0]     |        |        | 0:20 |
+   | \_    Catcher [0/0]        |        |        | 1:27 |
    #+END:
 ** Components [0/0]
    :PROPERTIES:
@@ -31,12 +36,15 @@
     :VISIBILITY: all
     :END:
     :LOGBOOK:
-    CLOCK: [2026-08-17 Mo 11:50]
+    CLOCK: [2026-08-17 Mo 11:50]--[2026-08-17 Mo 12:10] =>  0:20
     :END:
 *** Catcher [0/0]
     :PROPERTIES:
     :COOKIE_DATA: todo recursive
     :VISIBILITY: all
+    :END:
+    :LOGBOOK:
+    CLOCK: [2026-08-17 Mo 12:15]--[2026-08-17 Mo 13:42] =>  1:27
     :END:
 ** Features [0/0]
    :PROPERTIES:
