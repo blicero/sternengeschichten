@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 01. 02. 2021 by Benjamin Walkenhorst
 // (c) 2021 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 11:29:35 krylon>
+// Time-stamp: <2026-08-17 15:05:01 krylon>
 
 //go:build ignore
 // +build ignore
@@ -65,18 +65,23 @@ var candidates = map[string][]string{
 		"logdomain",
 		"common",
 		"model",
+		"catcher",
 	},
 	"lint": {
 		"logdomain",
 		"common",
 		"model",
+		"catcher",
 	},
 	"nilaway": {
 		"logdomain",
 		"common",
 		"model",
+		"catcher",
 	},
-	"test": {},
+	"test": {
+		"catcher",
+	},
 }
 
 // During the clean step, all files and folders that match any of these
