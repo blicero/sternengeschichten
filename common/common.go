@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 11:36:44 krylon>
+// Time-stamp: <2026-08-17 11:41:33 krylon>
 
 // Package common contains definitions used throughout the application
 package common
@@ -36,28 +36,13 @@ import (
 const (
 	AppName                  = "Sternengeschichten"
 	Version                  = "0.0.1"
-	DefaultPort              = 4001
+	Debug                    = true
+	FeedURL                  = "https://sternengeschichten.podigee.io/feed/mp3"
 	TimestampFormatMinute    = "2006-01-02 15:04"
 	TimestampFormat          = "2006-01-02 15:04:05"
 	TimestampFormatSubSecond = "2006-01-02 15:04:05.0000 MST"
 	TimestampFormatDate      = "2006-01-02"
 	TimestampFormatTime      = "15:04:05"
-	NetName                  = "udp4"
-	BufSize                  = 65536
-	LiveTimeout              = time.Minute * 5
-	ActiveTimeout            = time.Second * 2
-	DefaultProbeInterval     = time.Minute * 5
-)
-
-// Debug controls additional log messages and sanity checks.
-// PingCount is the number of pings sent to a Device to see if it is online.
-// PingTimeout is the timeout to wait before a ping is considered unanswered.
-// PingInterval is the delay between pings.
-var (
-	Debug        bool = true
-	PingCount         = 4
-	PingTimeout       = time.Second * 30
-	PingInterval      = time.Millisecond * 250
 )
 
 // LogLevels are the names of the log levels supported by the logger.
