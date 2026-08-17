@@ -1,5 +1,5 @@
 # -*- mode: org; fill-column: 78; -*-
-# Time-stamp: <2026-08-17 13:42:44 krylon>
+# Time-stamp: <2026-08-17 15:02:53 krylon>
 #
 #+TAGS: internals(i) ui(u) bug(b) feature(f)
 #+TAGS: database(d) design(e), meditation(m)
@@ -15,15 +15,15 @@
   :END:
 ** Clocktable
    #+BEGIN: clocktable :scope file :maxlevel 255 :emphasize t
-   #+CAPTION: Clock summary at [2026-08-17 Mo 13:42]
+   #+CAPTION: Clock summary at [2026-08-17 Mo 15:02]
    | Headline                   | Time   |        |      |
    |----------------------------+--------+--------+------|
-   | *Total time*               | *1:47* |        |      |
+   | *Total time*               | *2:38* |        |      |
    |----------------------------+--------+--------+------|
-   | *Sternengeschichten [0/0]* | *1:47* |        |      |
-   | \_  /Components [0/0]/     |        | /1:47/ |      |
+   | *Sternengeschichten [0/0]* | *2:38* |        |      |
+   | \_  /Components [0/0]/     |        | /2:38/ |      |
    | \_    Data Model [0/0]     |        |        | 0:20 |
-   | \_    Catcher [0/0]        |        |        | 1:27 |
+   | \_    Catcher [0/0]        |        |        | 2:18 |
    #+END:
 ** Components [0/0]
    :PROPERTIES:
@@ -44,6 +44,7 @@
     :VISIBILITY: all
     :END:
     :LOGBOOK:
+    CLOCK: [2026-08-17 Mo 14:11]--[2026-08-17 Mo 15:02] =>  0:51
     CLOCK: [2026-08-17 Mo 12:15]--[2026-08-17 Mo 13:42] =>  1:27
     :END:
 ** Features [0/0]
