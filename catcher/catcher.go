@@ -1,0 +1,150 @@
+// /home/krylon/go/src/github.com/blicero/sternengeschichten/catcher/catcher.go
+// -*- mode: go; coding: utf-8; -*-
+// Created on 17. 08. 2026 by Benjamin Walkenhorst
+// (c) 2026 Benjamin Walkenhorst
+// Time-stamp: <2026-08-17 12:48:49 krylon>
+
+// Package catcher handles fetching the Podcast RSS feed as well as
+// the episodes.
+package catcher
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"regexp"
+	"strconv"
+	"time"
+
+	"github.com/blicero/sternengeschichten/common"
+	"github.com/blicero/sternengeschichten/logdomain"
+	"github.com/blicero/sternengeschichten/model"
+	"github.com/mmcdole/gofeed"
+)
+
+var titlePat = regexp.MustCompile(`(?:i)^Sternengeschichten Folge (\d+)(?: -|:) (.*)$`)
+
+// Catcher handles fetching the Podcast feed and the invididual episodes.
+type Catcher struct {
+	log    *log.Logger
+	client *http.Client
+	parser *gofeed.Parser
+}
+
+// Create creates (duh!) and returns a fresh Catcher.
+func Create() (*Catcher, error) {
+	var (
+		err error
+		c   = &Catcher{
+			parser: gofeed.NewParser(),
+			client: &http.Client{
+				Timeout: common.HTTPTimeout,
+			},
+		}
+	)
+
+	if c.log, err = common.GetLogger(logdomain.Catcher); err != nil {
+		return nil, err
+	}
+
+	return c, nil
+} // func Create() (*Catcher, error)
+
+// CatchFeed attempts to fetch the RSS feed and returns - if successful -
+// the raw XML content of the feed.
+func (c *Catcher) CatchFeed(url string) (string, error) {
+	var (
+		err error
+		res *http.Response
+	)
+
+	if url == "" {
+		url = common.FeedURL
+	}
+
+	if res, err = c.client.Get(url); err != nil {
+		c.log.Printf("[ERROR] Failed to fetch %s: %s\n",
+			url,
+			err.Error())
+		return "", err
+	} else if res == nil {
+		err = fmt.Errorf(
+			"client.Get(%q) did not return an error, but the response was nil",
+			url)
+		c.log.Printf("[ERROR] %s\n",
+			err.Error())
+		return "", err
+	}
+
+	defer res.Body.Close() // nolint: errcheck
+
+	if res.StatusCode != 200 {
+		err = fmt.Errorf("unexpected HTTP status code %s",
+			res.Status)
+		c.log.Printf("[ERROR] %s\n",
+			err.Error())
+		return "", err
+	}
+
+	var content []byte
+
+	if content, err = io.ReadAll(res.Body); err != nil {
+		c.log.Printf("[ERROR] Failed to read HTTP response: %s\n",
+			err.Error())
+		return "", err
+	}
+
+	return string(content), nil
+} // func (c *Catcher) CatchFeed() (string, error)
+
+// ParseFeed attempts to parse the string as XML content from the feed
+// and - if successful - returns a slice of Episodes.
+func (c *Catcher) ParseFeed(content string) ([]model.Episode, error) {
+	var (
+		err      error
+		feed     *gofeed.Feed
+		episodes []model.Episode
+	)
+
+	if feed, err = c.parser.ParseString(content); err != nil {
+		c.log.Printf("[ERROR] Failed to parse feed: %s\n",
+			err.Error())
+		return nil, err
+	}
+
+	episodes = make([]model.Episode, 0, len(feed.Items))
+
+	for _, item := range feed.Items {
+		var match = titlePat.FindStringSubmatch(item.Title)
+
+		if len(match) == 0 {
+			c.log.Printf("[ERROR] Cannot parse episode title: %s\n",
+				item.Title)
+			continue
+		}
+
+		var ep = model.Episode{
+			URL:         item.Link,
+			Title:       item.Title,
+			Description: item.Description,
+		}
+
+		if ep.EpisodeNo, err = strconv.ParseInt(match[1], 10, 64); err != nil {
+			c.log.Printf("[ERROR] Cannot parse episode number %q: %s\n",
+				match[1],
+				err.Error())
+			continue
+		} else if item.UpdatedParsed != nil {
+			ep.Date = *item.UpdatedParsed
+		} else if item.PublishedParsed != nil {
+			ep.Date = *item.PublishedParsed
+		} else {
+			ep.Date = time.Now()
+		}
+
+		episodes = append(episodes, ep)
+	}
+
+	return episodes, nil
+} // func (c *Catcher) ParseFeed(content string) ([]model.Episode, error)
