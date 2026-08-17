@@ -2,14 +2,17 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 12:51:08 krylon>
+// Time-stamp: <2026-08-17 14:45:13 krylon>
 
 package main
 
 import (
 	"fmt"
+	"os"
 
+	"github.com/blicero/sternengeschichten/catcher"
 	"github.com/blicero/sternengeschichten/common"
+	"github.com/blicero/sternengeschichten/model"
 )
 
 func main() {
@@ -17,5 +20,32 @@ func main() {
 		common.AppName,
 		common.Version)
 
-	fmt.Println("Nothing to see here, move along.")
-}
+	var (
+		err         error
+		c           *catcher.Catcher
+		feedContent string
+		episodes    []model.Episode
+	)
+
+	if c, err = catcher.Create(); err != nil {
+		fmt.Fprintf(
+			os.Stderr,
+			"Failed to create PodCatcher: %s\n",
+			err.Error(),
+		)
+		os.Exit(1)
+	} else if feedContent, err = c.CatchFeed(common.FeedURL); err != nil {
+		fmt.Fprintf(
+			os.Stderr,
+			"Failed to fetch RSS feed: %s\n",
+			err.Error())
+		os.Exit(2)
+	} else if episodes, err = c.ParseFeed(feedContent); err != nil {
+		fmt.Fprintf(
+			os.Stderr,
+			"Failed to parse RSS feed: %s\n",
+			err.Error())
+		os.Exit(3)
+	}
+
+} // func main()
