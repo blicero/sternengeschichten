@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-18 10:26:23 krylon>
+// Time-stamp: <2026-08-18 11:34:01 krylon>
 
 // Package catcher handles fetching the Podcast RSS feed as well as
 // the episodes.
@@ -14,6 +14,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -28,6 +29,8 @@ import (
 
 // Sternengeschichten Folge 716: Kallisto - Sprungbrett ins äußere Sonnensystem
 var titlePat = regexp.MustCompile(`^Sternengeschichten Folge (\d+)(?: -|:) (.*)`)
+
+var suffixPat = regexp.MustCompile(`[.](\w+)$`)
 
 // Catcher handles fetching the Podcast feed and the invididual episodes.
 type Catcher struct {
@@ -177,7 +180,7 @@ func (c *Catcher) FetchEpisode(ep *model.Episode) error {
 		byteCnt        int64
 	)
 
-	filename = ep.Title + ".mp3"
+	filename = ep.FileName()
 	path = filepath.Join(common.FeedDir, filename)
 
 	if fh, err = os.Create(path); err != nil {
@@ -212,3 +215,62 @@ func (c *Catcher) FetchEpisode(ep *model.Episode) error {
 		krylib.FmtBytes(byteCnt))
 	return nil
 } // func (c *Catcher) FetchEpisode(ep *model.Episode) error
+
+func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string, bitrate int) error {
+	var (
+		err                      error
+		pathOld, pathNew, suffix string
+		ok                       bool
+		spell                    []string
+	)
+
+	c.log.Printf("[DEBUG] Convert Episode %s to %s\n",
+		ep.Title,
+		mediaType)
+
+	// example command line:
+	// nice ffmpeg -i "Sternengeschichten Folge 713: Lemuria und das Auf und Ab der Kontinente.mp3" -b:a 64k "Sternengeschichten Folge 713: Lemuria und das Auf und Ab der Kontinente.opus"
+
+	if suffix, ok = model.SuffixTable[mediaType]; !ok {
+		err = fmt.Errorf("Cannot find a suffix for %s", mediaType)
+		c.log.Printf("[ERROR] %s\n", err.Error())
+		return err
+	}
+
+	pathOld = ep.LocalPath
+	pathNew = suffixPat.ReplaceAllString(pathOld, "."+suffix)
+
+	c.log.Printf("[DEBUG] Convert %s to %s\n",
+		pathOld,
+		pathNew)
+
+	spell = []string{
+		"nice",
+		"ffmpeg",
+		"-i",
+		pathOld,
+		"-b:a",
+		fmt.Sprintf("%dk", bitrate),
+		pathNew,
+	}
+
+	var cmd = exec.Command(spell[0], spell[1:]...)
+
+	if err = cmd.Run(); err != nil {
+		c.log.Printf("[ERROR] Conversion failed: %s\n",
+			err.Error())
+		return err
+	}
+
+	ep.LocalPath = pathNew
+	ep.MediaType = mediaType
+
+	if err = os.Remove(pathOld); err != nil {
+		c.log.Printf("[ERROR] Cannot remove old file %s: %s\n",
+			pathOld,
+			err.Error())
+		return err
+	}
+
+	return nil
+} // func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string) error
