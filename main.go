@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-18 10:45:32 krylon>
+// Time-stamp: <2026-08-18 12:26:59 krylon>
 
 package main
 
@@ -28,7 +28,8 @@ func main() {
 		err                  error
 		c                    *catcher.Catcher
 		feedContent, baseDir string
-		maxCnt               int
+		maxCnt, bitrate      int
+		deleteOld            bool
 		episodes             []model.Episode
 	)
 
@@ -38,11 +39,23 @@ func main() {
 		defaultMax,
 		"maximum number of episodes to download",
 	)
+	flag.IntVar(
+		&bitrate,
+		"bitrate",
+		48,
+		"the bitrate (in kilobit) to use when recoding the audio stream",
+	)
 	flag.StringVar(
 		&baseDir,
 		"basedir",
 		common.BaseDir,
 		"directory to store application-specific files",
+	)
+	flag.BoolVar(
+		&deleteOld,
+		"delete",
+		false,
+		"delete old episode after conversion",
 	)
 
 	flag.Parse()
@@ -104,6 +117,12 @@ func main() {
 				"Failed to download episode: %s\n",
 				err.Error(),
 			)
+		} else if err = c.ConvertEpisode(&ep, "audio/opus", bitrate, deleteOld); err != nil {
+			fmt.Fprintf(
+				os.Stderr,
+				"Failed to convert episode to opus: %s\n",
+				err.Error())
+			os.Exit(4)
 		}
 	}
 } // func main()
