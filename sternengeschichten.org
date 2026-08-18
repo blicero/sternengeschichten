@@ -1,5 +1,5 @@
 # -*- mode: org; fill-column: 78; -*-
-# Time-stamp: <2026-08-18 10:29:03 krylon>
+# Time-stamp: <2026-08-18 11:57:42 krylon>
 #
 #+TAGS: internals(i) ui(u) bug(b) feature(f)
 #+TAGS: database(d) design(e), meditation(m)
@@ -15,17 +15,19 @@
   :END:
 ** Clocktable
    #+BEGIN: clocktable :scope file :maxlevel 255 :emphasize t
-   #+CAPTION: Clock summary at [2026-08-18 Di 10:29]
-   | Headline                   | Time   |        |      |
-   |----------------------------+--------+--------+------|
-   | *Total time*               | *2:49* |        |      |
-   |----------------------------+--------+--------+------|
-   | *Sternengeschichten [0/0]* | *2:49* |        |      |
-   | \_  /Components [0/0]/     |        | /2:49/ |      |
-   | \_    Data Model [0/0]     |        |        | 0:20 |
-   | \_    Catcher [0/0]        |        |        | 2:29 |
+   #+CAPTION: Clock summary at [2026-08-18 Di 11:57]
+   | Headline                   | Time   |        |      |      |
+   |----------------------------+--------+--------+------+------|
+   | *Total time*               | *4:09* |        |      |      |
+   |----------------------------+--------+--------+------+------|
+   | *Sternengeschichten [0/0]* | *4:09* |        |      |      |
+   | \_  /Components [0/1]/     |        | /4:09/ |      |      |
+   | \_    Data Model [0/0]     |        |        | 0:20 |      |
+   | \_    Catcher [0/0]        |        |        | 3:34 |      |
+   | \_      Convert to opus    |        |        |      | 0:59 |
+   | \_    Main                 |        |        | 0:15 |      |
    #+END:
-** Components [0/0]
+** Components [0/1]
    :PROPERTIES:
    :COOKIE_DATA: todo recursive
    :VISIBILITY: all
@@ -44,9 +46,18 @@
     :VISIBILITY: all
     :END:
     :LOGBOOK:
+    CLOCK: [2026-08-18 Di 10:34]--[2026-08-18 Di 10:40] =>  0:06
     CLOCK: [2026-08-18 Di 10:17]--[2026-08-18 Di 10:28] =>  0:11
     CLOCK: [2026-08-17 Mo 14:11]--[2026-08-17 Mo 15:02] =>  0:51
     CLOCK: [2026-08-17 Mo 12:15]--[2026-08-17 Mo 13:42] =>  1:27
+    :END:
+**** TODO Convert to opus
+     :LOGBOOK:
+     CLOCK: [2026-08-18 Di 10:58]--[2026-08-18 Di 11:57] =>  0:59
+     :END:
+*** Main
+    :LOGBOOK:
+    CLOCK: [2026-08-18 Di 10:43]--[2026-08-18 Di 10:58] =>  0:15
     :END:
 ** Features [0/0]
    :PROPERTIES:
