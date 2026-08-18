@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-18 11:34:01 krylon>
+// Time-stamp: <2026-08-18 12:25:13 krylon>
 
 // Package catcher handles fetching the Podcast RSS feed as well as
 // the episodes.
@@ -216,7 +216,7 @@ func (c *Catcher) FetchEpisode(ep *model.Episode) error {
 	return nil
 } // func (c *Catcher) FetchEpisode(ep *model.Episode) error
 
-func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string, bitrate int) error {
+func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string, bitrate int, delete bool) error {
 	var (
 		err                      error
 		pathOld, pathNew, suffix string
@@ -232,7 +232,7 @@ func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string, bitrate in
 	// nice ffmpeg -i "Sternengeschichten Folge 713: Lemuria und das Auf und Ab der Kontinente.mp3" -b:a 64k "Sternengeschichten Folge 713: Lemuria und das Auf und Ab der Kontinente.opus"
 
 	if suffix, ok = model.SuffixTable[mediaType]; !ok {
-		err = fmt.Errorf("Cannot find a suffix for %s", mediaType)
+		err = fmt.Errorf("cannot find a suffix for %s", mediaType)
 		c.log.Printf("[ERROR] %s\n", err.Error())
 		return err
 	}
@@ -265,11 +265,13 @@ func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string, bitrate in
 	ep.LocalPath = pathNew
 	ep.MediaType = mediaType
 
-	if err = os.Remove(pathOld); err != nil {
-		c.log.Printf("[ERROR] Cannot remove old file %s: %s\n",
-			pathOld,
-			err.Error())
-		return err
+	if delete {
+		if err = os.Remove(pathOld); err != nil {
+			c.log.Printf("[ERROR] Cannot remove old file %s: %s\n",
+				pathOld,
+				err.Error())
+			return err
+		}
 	}
 
 	return nil
