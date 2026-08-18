@@ -2,11 +2,12 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 15:08:47 krylon>
+// Time-stamp: <2026-08-18 10:17:00 krylon>
 
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 
@@ -16,16 +17,29 @@ import (
 )
 
 func main() {
-	fmt.Printf("%s %s\n",
+	fmt.Printf("%s %s, built on %s\n",
 		common.AppName,
-		common.Version)
+		common.Version,
+		common.BuildStamp.Format(common.TimestampFormatMinute))
+
+	const defaultMax = 10
 
 	var (
 		err         error
 		c           *catcher.Catcher
 		feedContent string
+		maxCnt      int
 		episodes    []model.Episode
 	)
+
+	flag.IntVar(
+		&maxCnt,
+		"maxcnt",
+		defaultMax,
+		"maximum number of episodes to download",
+	)
+
+	flag.Parse()
 
 	if c, err = catcher.Create(); err != nil {
 		fmt.Fprintf(
@@ -51,4 +65,27 @@ func main() {
 	fmt.Printf("I got %d episodes to deal with\n",
 		len(episodes))
 
+	switch maxCnt {
+	case -1:
+		os.Exit(0)
+	case 0:
+		maxCnt = len(episodes)
+	}
+
+	fmt.Printf("Downloading up to %d episodes\n",
+		maxCnt)
+
+	for _, ep := range episodes[:maxCnt] {
+		fmt.Printf("Downloading episode %d, %s\n",
+			ep.EpisodeNo,
+			ep.Title)
+
+		if err = c.FetchEpisode(&ep); err != nil {
+			fmt.Fprintf(
+				os.Stderr,
+				"Failed to download episode: %s\n",
+				err.Error(),
+			)
+		}
+	}
 } // func main()
