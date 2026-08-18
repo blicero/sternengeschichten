@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 14:36:35 krylon>
+// Time-stamp: <2026-08-18 10:26:23 krylon>
 
 // Package catcher handles fetching the Podcast RSS feed as well as
 // the episodes.
@@ -120,9 +120,16 @@ func (c *Catcher) ParseFeed(content string) ([]model.Episode, error) {
 	episodes = make([]model.Episode, 0, len(feed.Items))
 
 	for _, item := range feed.Items {
+		if len(item.Enclosures) == 0 {
+			c.log.Printf("[DEBUG] Did not find Enclosures for %q\n",
+				item.Title)
+			continue
+		}
+
 		var (
 			ep = model.Episode{
-				URL:         item.Link,
+				URL:         item.Enclosures[0].URL,
+				MediaType:   item.Enclosures[0].Type,
 				Title:       item.Title,
 				Description: item.Description,
 			}
@@ -136,6 +143,14 @@ func (c *Catcher) ParseFeed(content string) ([]model.Episode, error) {
 			c.log.Printf("[ERROR] Cannot parse episode number %q: %s\n",
 				match[1],
 				err.Error())
+		} else if ep.Size, err = strconv.ParseInt(
+			item.Enclosures[0].Length,
+			10,
+			64); err != nil {
+			c.log.Printf("[ERROR] Cannot episode size %q: %s\n",
+				item.Enclosures[0].Length,
+				err.Error())
+			continue
 		}
 
 		if item.UpdatedParsed != nil {
