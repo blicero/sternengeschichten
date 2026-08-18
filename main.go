@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-18 10:17:00 krylon>
+// Time-stamp: <2026-08-18 10:45:32 krylon>
 
 package main
 
@@ -25,11 +25,11 @@ func main() {
 	const defaultMax = 10
 
 	var (
-		err         error
-		c           *catcher.Catcher
-		feedContent string
-		maxCnt      int
-		episodes    []model.Episode
+		err                  error
+		c                    *catcher.Catcher
+		feedContent, baseDir string
+		maxCnt               int
+		episodes             []model.Episode
 	)
 
 	flag.IntVar(
@@ -38,8 +38,26 @@ func main() {
 		defaultMax,
 		"maximum number of episodes to download",
 	)
+	flag.StringVar(
+		&baseDir,
+		"basedir",
+		common.BaseDir,
+		"directory to store application-specific files",
+	)
 
 	flag.Parse()
+
+	if baseDir != common.BaseDir {
+		if err = common.SetBaseDir(baseDir); err != nil {
+			fmt.Fprintf(
+				os.Stderr,
+				"Failed to set baseDir to %s: %s\n",
+				baseDir,
+				err.Error(),
+			)
+			os.Exit(1)
+		}
+	}
 
 	if c, err = catcher.Create(); err != nil {
 		fmt.Fprintf(
