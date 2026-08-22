@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-18 12:26:59 krylon>
+// Time-stamp: <2026-08-22 15:09:21 krylon>
 
 package main
 
@@ -10,11 +10,14 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 
 	"github.com/blicero/sternengeschichten/catcher"
 	"github.com/blicero/sternengeschichten/common"
 	"github.com/blicero/sternengeschichten/model"
 )
+
+const mediaType = "audio/opus"
 
 func main() {
 	fmt.Printf("%s %s, built on %s\n",
@@ -29,10 +32,17 @@ func main() {
 		c                    *catcher.Catcher
 		feedContent, baseDir string
 		maxCnt, bitrate      int
+		workerCnt            int
 		deleteOld            bool
 		episodes             []model.Episode
 	)
 
+	flag.IntVar(
+		&workerCnt,
+		"workers",
+		runtime.NumCPU(),
+		"The number of workers to run in parallel for converting episodes.",
+	)
 	flag.IntVar(
 		&maxCnt,
 		"maxcnt",
@@ -72,7 +82,7 @@ func main() {
 		}
 	}
 
-	if c, err = catcher.Create(); err != nil {
+	if c, err = catcher.Create(workerCnt, bitrate, mediaType, deleteOld); err != nil {
 		fmt.Fprintf(
 			os.Stderr,
 			"Failed to create PodCatcher: %s\n",
@@ -106,23 +116,32 @@ func main() {
 	fmt.Printf("Downloading up to %d episodes\n",
 		maxCnt)
 
-	for _, ep := range episodes[:maxCnt] {
-		fmt.Printf("Downloading episode %d, %s\n",
-			ep.EpisodeNo,
-			ep.Title)
-
-		if err = c.FetchEpisode(&ep); err != nil {
-			fmt.Fprintf(
-				os.Stderr,
-				"Failed to download episode: %s\n",
-				err.Error(),
-			)
-		} else if err = c.ConvertEpisode(&ep, "audio/opus", bitrate, deleteOld); err != nil {
-			fmt.Fprintf(
-				os.Stderr,
-				"Failed to convert episode to opus: %s\n",
-				err.Error())
-			os.Exit(4)
-		}
+	if err = c.ProcessFeed(episodes, maxCnt); err != nil {
+		fmt.Fprintf(
+			os.Stderr,
+			"Failed to process episodes: %s\n",
+			err.Error(),
+		)
+		os.Exit(1)
 	}
+
+	// for _, ep := range episodes[:maxCnt] {
+	// 	fmt.Printf("Downloading episode %d, %s\n",
+	// 		ep.EpisodeNo,
+	// 		ep.Title)
+
+	// 	if err = c.FetchEpisode(&ep); err != nil {
+	// 		fmt.Fprintf(
+	// 			os.Stderr,
+	// 			"Failed to download episode: %s\n",
+	// 			err.Error(),
+	// 		)
+	// 	} else if err = c.ConvertEpisode(&ep, mediaType, bitrate, deleteOld); err != nil {
+	// 		fmt.Fprintf(
+	// 			os.Stderr,
+	// 			"Failed to convert episode to opus: %s\n",
+	// 			err.Error())
+	// 		os.Exit(4)
+	// 	}
+	// }
 } // func main()

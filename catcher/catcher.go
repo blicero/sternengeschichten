@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-18 12:25:13 krylon>
+// Time-stamp: <2026-08-22 15:11:16 krylon>
 
 // Package catcher handles fetching the Podcast RSS feed as well as
 // the episodes.
@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/blicero/krylib"
@@ -34,17 +35,25 @@ var suffixPat = regexp.MustCompile(`[.](\w+)$`)
 
 // Catcher handles fetching the Podcast feed and the invididual episodes.
 type Catcher struct {
-	log    *log.Logger
-	client *http.Client
-	parser *gofeed.Parser
+	log       *log.Logger
+	client    *http.Client
+	parser    *gofeed.Parser
+	workerCnt int
+	bitrate   int
+	mediaType string
+	deleteOld bool
 }
 
 // Create creates (duh!) and returns a fresh Catcher.
-func Create() (*Catcher, error) {
+func Create(cnt, bitrate int, mtype string, delete bool) (*Catcher, error) {
 	var (
 		err error
 		c   = &Catcher{
-			parser: gofeed.NewParser(),
+			workerCnt: cnt,
+			bitrate:   bitrate,
+			mediaType: mtype,
+			deleteOld: delete,
+			parser:    gofeed.NewParser(),
 			client: &http.Client{
 				Timeout: common.HTTPTimeout,
 			},
@@ -170,6 +179,72 @@ func (c *Catcher) ParseFeed(content string) ([]model.Episode, error) {
 	return episodes, nil
 } // func (c *Catcher) ParseFeed(content string) ([]model.Episode, error)
 
+// ProcessFeed downloads up to cnt episodes (all if -1) one by one, and
+// begins converting the finished ones to opus.
+func (c *Catcher) ProcessFeed(episodes []model.Episode, cnt int) error {
+	var (
+		err              error
+		wg               sync.WaitGroup
+		fetchQ, convertQ chan model.Episode
+	)
+
+	fetchQ = make(chan model.Episode)
+	convertQ = make(chan model.Episode, c.workerCnt)
+
+	wg.Go(func() { c.fetchLoop(fetchQ, convertQ) })
+	for i := range c.workerCnt {
+		wg.Go(func() { c.convertLoop(i+1, convertQ) })
+	}
+
+	for idx, ep := range episodes {
+		if cnt != -1 && idx < cnt {
+			fetchQ <- ep
+		}
+	}
+
+	close(fetchQ)
+
+	c.log.Printf("[DEBUG] Waiting for workers to finish.\n")
+	wg.Wait()
+
+	return err
+} // func (c *Catcher) ProcessFeed(episodes []model.Episode) error
+
+func (c *Catcher) fetchLoop(fetchQ <-chan model.Episode, convQ chan<- model.Episode) {
+	c.log.Println("[DEBUG] fetchLoop starting up...")
+	defer c.log.Println("[DEBUG] fetchLoop is quitting...")
+
+	defer close(convQ)
+
+	for ep := range fetchQ {
+		if err := c.FetchEpisode(&ep); err != nil {
+			c.log.Printf("[ERROR] Failed to download episode %s: %s\n",
+				ep.Title,
+				err.Error())
+		} else {
+			convQ <- ep
+		}
+	}
+} // func (c *Catcher) fetchLoop(epQ <-chan model.Episode)
+
+func (c *Catcher) convertLoop(id int, convQ <-chan model.Episode) {
+	c.log.Printf("[DEBUG] converter#%d starting up...\n", id)
+	defer c.log.Printf("[DEBUG] converter#%d is quitting...\n", id)
+
+	for ep := range convQ {
+		var err error
+		if err = c.ConvertEpisode(
+			&ep,
+			c.mediaType,
+			c.bitrate,
+			c.deleteOld); err != nil {
+			c.log.Printf("[ERROR] Failed to convert episode %s: %s\n",
+				ep.Title,
+				err.Error())
+		}
+	}
+} // func (c *Catcher) convertLoop(id int, convQ <-chan model.Episode)
+
 // FetchEpisode attempts to download a single Episode.
 func (c *Catcher) FetchEpisode(ep *model.Episode) error {
 	var (
@@ -197,6 +272,12 @@ func (c *Catcher) FetchEpisode(ep *model.Episode) error {
 			ep.Title,
 			err.Error())
 		return err
+	} else if res == nil {
+		err = fmt.Errorf("request for %s did not return a Response",
+			ep.URL)
+		c.log.Printf("[CANTHAPPEN] %s\n",
+			err.Error())
+		return err
 	}
 
 	defer res.Body.Close() // nolint: errcheck
@@ -216,6 +297,7 @@ func (c *Catcher) FetchEpisode(ep *model.Episode) error {
 	return nil
 } // func (c *Catcher) FetchEpisode(ep *model.Episode) error
 
+// ConvertEpisode converts a downloaded Episode to a different audio format.
 func (c *Catcher) ConvertEpisode(ep *model.Episode, mediaType string, bitrate int, delete bool) error {
 	var (
 		err                      error

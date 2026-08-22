@@ -2,7 +2,7 @@
 // -*- mode: go; coding: utf-8; -*-
 // Created on 17. 08. 2026 by Benjamin Walkenhorst
 // (c) 2026 Benjamin Walkenhorst
-// Time-stamp: <2026-08-17 13:00:36 krylon>
+// Time-stamp: <2026-08-22 14:56:38 krylon>
 
 package catcher
 
@@ -18,7 +18,7 @@ var tc *Catcher
 func TestCatcherCreate(t *testing.T) {
 	var err error
 
-	if tc, err = Create(); err != nil {
+	if tc, err = Create(1, 48, "audio/opus", false); err != nil {
 		tc = nil
 		t.Fatalf("Failed to create Catcher: %s",
 			err.Error())
